@@ -1,0 +1,60 @@
+<html>
+  <body>
+<form id="game-form">
+  <input id="game" required placeholder="Введите запись">
+  <button type="submit">Добавить</button>
+</form>
+
+<ul id="entries"></ul>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+  const db = supabase.createClient(
+    'https://ytanvbseibfdsmjysblz.supabase.co',
+    'sb_publishable_ygwBl8JWoqrcNgmDTiWCkQ_7cxzkxL5'
+  );
+
+  async function loadGames() {
+    const { data, error } = await db
+      .from('nizhniy')
+      .select('id, created_at, game')
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (error) {
+      console.error(error.message);
+      return;
+    }
+
+    const list = document.getElementById('entries');
+    list.replaceChildren();
+
+    data.forEach((row) => {
+      const li = document.createElement('li');
+      li.textContent = row.game || '';
+      list.appendChild(li);
+    });
+  }
+
+  async function addGame(event) {
+    event.preventDefault();
+
+    const input = document.getElementById('game');
+    const game = input.value.trim();
+    if (!game) return;
+
+    const { error } = await db.from('nizhniy').insert({ game });
+
+    if (error) {
+      console.error(error.message);
+      alert('Ошибка записи: ' + error.message);
+      return;
+    }
+
+    input.value = '';
+    loadGames();
+  }
+
+  document.getElementById('game-form').addEventListener('submit', addGame);
+  loadGames();
+</script>
