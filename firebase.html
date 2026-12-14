@@ -45,17 +45,20 @@ async function requestPermissionAndGetToken() {
     if (permission === 'granted') {
       console.log('Разрешение на уведомления получено.');
 
-      // Получаем FCM-токен с использованием вашего Web Push сертификата (VAPID)
+      // 1. Регистрируем Service Worker вручную по относительному пути
+      const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+      console.log('Service Worker успешно зарегистрирован:', registration);
+
+      // 2. Запрашиваем токен, передавая созданную регистрацию
       const currentToken = await getToken(messaging, {
-        vapidKey: 'BBmgGDvzr2nWpJHmyxcANCmZzYJf59Jmjp4qHMB-oF3q_3Up6fuoliOGaed27kZfN4X9LX6TjGJaCcEnHfSxVu0' // Вставьте сюда ваш Web Push сертификат
+        vapidKey: 'BBmgGDvzr2nWpJHmyxcANCmZzYJf59Jmjp4qHMB-oF3q_3Up6fuoliOGaed27kZfN4X9LX6TjGJaCcEnHfSxVu0',
+        serviceWorkerRegistration: registration // Передаем регистрацию
       });
 
       if (currentToken) {
-        document.getElementById("result").innerHTML += "token"+currentToken;
         console.log('Ваш FCM Токен получен:', currentToken);
-        // Теперь отправьте этот токен на ваш бэкенд для отправки уведомлений
       } else {
-        console.warn('Токен не получен. Проверьте правильность настройки Service Worker.');
+        console.warn('Токен не получен. Проверьте настройки.');
       }
     } else {
       console.warn('Доступ к уведомлениям отклонен пользователем.');
@@ -64,6 +67,7 @@ async function requestPermissionAndGetToken() {
     console.error('Ошибка при получении токена:', error);
   }
 }
+
 
 
   
