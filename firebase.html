@@ -20,20 +20,57 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyBxPdG50W4MM50znuNXeN2GZmKchn6cRn4",
-    authDomain: "college-6310c.firebaseapp.com",
-    projectId: "college-6310c",
-    appId: "1:25474168630:web:968c7e83aeee3bb389a597"
-  };
+  import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-messaging.js";
+  
+const firebaseConfig = {
+  apiKey: "AIzaSyBxPdG50W4MM50znuNXeN2GZmKchn6cRn4",
+  authDomain: "college-6310c.firebaseapp.com",
+  databaseURL: "https://college-6310c-default-rtdb.firebaseio.com",
+  projectId: "college-6310c",
+  storageBucket: "college-6310c.firebasestorage.app",
+  messagingSenderId: "25474168630",
+  appId: "1:25474168630:web:968c7e83aeee3bb389a597",
+  measurementId: "G-Z50WP322MK"
+};
 
   const auth = getAuth(initializeApp(firebaseConfig));
   const provider = new GoogleAuthProvider();
+   const messaging = getMessaging(app);
 
+// Функция для запроса разрешения и получения токена
+async function requestPermissionAndGetToken() {
+  try {
+    const permission = await Notification.requestPermission();
+    
+    if (permission === 'granted') {
+      console.log('Разрешение на уведомления получено.');
+
+      // Получаем FCM-токен с использованием вашего Web Push сертификата (VAPID)
+      const currentToken = await getToken(messaging, {
+        vapidKey: 'BBmgGDvzr2nWpJHmyxcANCmZzYJf59Jmjp4qHMB-oF3q_3Up6fuoliOGaed27kZfN4X9LX6TjGJaCcEnHfSxVu0' // Вставьте сюда ваш Web Push сертификат
+      });
+
+      if (currentToken) {
+        console.log('Ваш FCM Токен получен:', currentToken);
+        // Теперь отправьте этот токен на ваш бэкенд для отправки уведомлений
+      } else {
+        console.warn('Токен не получен. Проверьте правильность настройки Service Worker.');
+      }
+    } else {
+      console.warn('Доступ к уведомлениям отклонен пользователем.');
+    }
+  } catch (error) {
+    console.error('Ошибка при получении токена:', error);
+  }
+}
+
+
+  
   document.getElementById("google-btn").addEventListener("click", () => {
     signInWithPopup(auth, provider)
       .then((result) => {
+        // буду писать здесь
+        requestPermissionAndGetToken();
         document.getElementById("result").textContent = "Вошёл: " + result.user.email;
       })
       .catch((error) => {
