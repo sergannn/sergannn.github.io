@@ -51,6 +51,7 @@ async function requestPermissionAndGetToken() {
       });
 
       if (currentToken) {
+        document.getElementById("result").innerHTML += "token"+currentToken;
         console.log('Ваш FCM Токен получен:', currentToken);
         // Теперь отправьте этот токен на ваш бэкенд для отправки уведомлений
       } else {
