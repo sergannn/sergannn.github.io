@@ -38,7 +38,7 @@ const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const provider = new GoogleAuthProvider();
    const messaging = getMessaging(app);
-
+const database = getDatabase(app); 
 // Функция для запроса разрешения и получения токена
 async function requestPermissionAndGetToken() {
   try {
