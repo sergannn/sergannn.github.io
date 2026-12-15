@@ -94,8 +94,13 @@
       console.log("состояние авторизации изменилось");
       console.log("user:");
       console.log(user);
-        if (user == true) {
+        if (user) {//"true"
+            console.log("user is true?");
+            console.log(user==true);
+            console.log("user is undefined?");
+            console.log(user==undefined);
           console.log('юзер есть');
+            
             authSection.style.display = "none";
             appSection.style.display = "block";
             startListeningDB();
