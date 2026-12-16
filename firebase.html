@@ -43,40 +43,42 @@ const database = getDatabase(app);
 async function requestPermissionAndGetToken() {
   try {
     const permission = await Notification.requestPermission();
-    
-    if (permission === 'granted') {
-      console.log('Разрешение на уведомления получено.');
+    if (permission !== 'granted') {
+      console.warn('Доступ к уведомлениям отклонен.');
+      return;
+    }
 
-      // 1. Регистрируем Service Worker вручную по относительному пути
-      const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
-      console.log('Service Worker успешно зарегистрирован:', registration);
+    // 1. Регистрируем SW
+    await navigator.serviceWorker.register('./firebase-messaging-sw.js');
 
-      // 2. Запрашиваем токен, передавая созданную регистрацию
-      const currentToken = await getToken(messaging, {
-        vapidKey: 'BBmgGDvzr2nWpJHmyxcANCmZzYJf59Jmjp4qHMB-oF3q_3Up6fuoliOGaed27kZfN4X9LX6TjGJaCcEnHfSxVu0',
-        serviceWorkerRegistration: registration // Передаем регистрацию
+    // 2. Ждём полной активации SW (ключевой шаг)
+    const registration = await navigator.serviceWorker.ready;
+
+    // 3. Убеждаемся, что active действительно активирован
+    if (registration.active?.state !== 'activated') {
+      console.warn('SW ещё не активирован, состояние:', registration.active?.state);
+      return;
+    }
+
+    // 4. Теперь получаем токен
+    const currentToken = await getToken(messaging, {
+      vapidKey: 'BBmgGDvzr2nWpJHmyxcANCmZzYJf59Jmjp4qHMB-oF3q_3Up6fuoliOGaed27kZfN4X9LX6TjGJaCcEnHfSxVu0',
+      serviceWorkerRegistration: registration
+    });
+
+    if (currentToken) {
+      const tokenRef = ref(database, 'fcm_tokens/' + user.uid);
+      await set(tokenRef, {
+        token: currentToken,
+        email: user.email,
+        updatedAt: Date.now()
       });
-
-      if (currentToken) {
-            // 4. Записываем токен в Realtime Database по пути: fcm_tokens/UID_пользователя
-        const tokenRef = ref(database, 'fcm_tokens/' + user.uid);
-        await set(tokenRef, {
-          token: currentToken,
-          email: user.email,
-          updatedAt: Date.now()
-        });
-        console.log('Ваш FCM Токен получен:', currentToken);
-      } else {
-        console.warn('Токен не получен. Проверьте настройки.');
-      }
-    } else {
-      console.warn('Доступ к уведомлениям отклонен пользователем.');
+      console.log('FCM Токен получен:', currentToken);
     }
   } catch (error) {
     console.error('Ошибка при получении токена:', error);
   }
 }
-
 
 
   
